@@ -254,3 +254,7 @@ def train(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = build_parser()
     train(parser.parse_args())
+
+
+if __name__ == "__main__":
+    main()

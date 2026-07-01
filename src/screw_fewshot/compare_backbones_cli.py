@@ -52,3 +52,7 @@ def main() -> None:
 
     write_json(Path(out_dir) / "backbone_comparison.json", reports)
     print(f"Backbone comparison saved to: {out_dir}")
+
+
+if __name__ == "__main__":
+    main()

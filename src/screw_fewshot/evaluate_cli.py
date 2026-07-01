@@ -87,3 +87,7 @@ def evaluate(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = build_parser()
     evaluate(parser.parse_args())
+
+
+if __name__ == "__main__":
+    main()

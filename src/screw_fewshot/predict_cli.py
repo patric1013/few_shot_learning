@@ -50,3 +50,7 @@ def main() -> None:
     parser = build_parser()
     result = predict(parser.parse_args())
     print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

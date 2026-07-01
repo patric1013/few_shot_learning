@@ -415,3 +415,7 @@ def run_min_train_size(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = build_parser()
     run_min_train_size(parser.parse_args())
+
+
+if __name__ == "__main__":
+    main()

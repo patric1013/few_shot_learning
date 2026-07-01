@@ -7,15 +7,21 @@
 ```bash
 uv venv --python python3.10 .venv
 source .venv/bin/activate
+uv pip install -e ".[dev,dvc,tracking]"
+```
+
+如果只需要运行测试和基础 CLI，也可以安装最小开发依赖：
+
+```bash
 uv pip install -e ".[dev]"
 ```
 
-当前系统 Python 3.14 不建议用于 PyTorch；本项目配置为 Python 3.10-3.12。
+当前系统 Python 3.14 不建议用于 PyTorch；本项目配置为 Python 3.10-3.12。命令行入口由 `pyproject.toml` 的 `screw-*` console scripts 提供，根目录不再保留 `train.py` 这类 wrapper。
 
 ## 训练
 
 ```bash
-python train.py --data_dir dataset --model dinov2_vits14 --out_dir artifacts
+screw-train --data_dir data/raw/dataset --model dinov2_vits14 --out_dir runs/train
 ```
 
 默认会：
@@ -29,13 +35,13 @@ python train.py --data_dir dataset --model dinov2_vits14 --out_dir artifacts
 如果显存和时间允许，可以试：
 
 ```bash
-python train.py --data_dir dataset --model dinov2_vitb14 --out_dir artifacts_vitb
+screw-train --data_dir data/raw/dataset --model dinov2_vitb14 --out_dir runs/train_vitb
 ```
 
 ## 预测
 
 ```bash
-python predict.py --image dataset/NAS8804_7/capture_20260608_132412_497_glm.jpg --artifacts artifacts
+screw-predict --image data/raw/dataset/NAS8804_7/capture_20260608_132412_497_glm.jpg --artifacts runs/train
 ```
 
 输出示例：
@@ -47,12 +53,14 @@ python predict.py --image dataset/NAS8804_7/capture_20260608_132412_497_glm.jpg 
 ## 评估
 
 ```bash
-python evaluate.py --data_dir dataset --artifacts artifacts
-python compare_backbones.py --data_dir dataset --models dinov2_vits14 dinov2_vitb14
-python cross_validate.py --data_dir dataset --out_dir artifacts_5fold
-python min_train_size.py --data_dir dataset --out_dir artifacts_min_train_size
+screw-evaluate --data_dir data/raw/dataset --artifacts runs/train
+screw-compare-backbones --data_dir data/raw/dataset --models dinov2_vits14 dinov2_vitb14
+screw-cross-validate --config configs/train_val_classifier.yaml
+screw-min-train-size --data_dir data/raw/dataset --out_dir runs/min_train_size
 ```
 
-`evaluate.py` 会重新计算原始 DINOv2 baseline 和训练后投影 embedding 的 leave-one-out prototype 指标。
-`cross_validate.py` 会做 5 折分层交叉验证；每一折只用训练折训练投影头和 prototype，测试折完全不参与训练。
-`min_train_size.py` 会按每类训练图数量递增测试，剩余图片全部作为验证集，寻找达到目标准确率的最小训练集。
+`screw-evaluate` 会重新计算原始 DINOv2 baseline 和训练后投影 embedding 的 leave-one-out prototype 指标。
+`screw-cross-validate` 会做分层交叉验证或 train/val classifier 实验；每一折只用训练折训练模型，测试折完全不参与训练。
+`screw-min-train-size` 会按每类训练图数量递增测试，剩余图片全部作为验证集，寻找达到目标准确率的最小训练集。
+
+更多命令、YAML 配置、DVC 和 MLflow 示例见 [docs/cli.md](docs/cli.md)。
