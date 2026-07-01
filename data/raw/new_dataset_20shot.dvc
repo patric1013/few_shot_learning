@@ -1,0 +1,6 @@
+outs:
+- md5: c7f20fbbda4fb706b0b1b53ac82a69f7.dir
+  size: 6114230
+  nfiles: 319
+  hash: md5
+  path: new_dataset_20shot

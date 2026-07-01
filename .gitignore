@@ -6,7 +6,10 @@ __pycache__/
 .ruff_cache/
 artifacts*/
 *.egg-info/
-data/
+data/*
+!data/raw/
+!data/raw/*.dvc
+!data/raw/.gitignore
 runs/
 mlruns/
 models/

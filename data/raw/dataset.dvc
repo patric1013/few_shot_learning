@@ -1,0 +1,6 @@
+outs:
+- md5: 343c99aa308ccf2637d4dd638d8411e0.dir
+  size: 1668682
+  nfiles: 91
+  hash: md5
+  path: dataset
