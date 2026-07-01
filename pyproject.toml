@@ -20,6 +20,12 @@ dependencies = [
 dev = [
     "pytest>=8.0",
 ]
+tracking = [
+    "mlflow>=2,<4",
+]
+dvc = [
+    "dvc>=3,<4",
+]
 
 [project.scripts]
 screw-train = "screw_fewshot.train_cli:main"

@@ -1,0 +1,12 @@
+stages:
+  train_val_classifier:
+    cmd: screw-cross-validate --config configs/train_val_classifier.yaml
+    deps:
+      - src
+      - configs/train_val_classifier.yaml
+      - data/raw/new_dataset_20shot
+    outs:
+      - runs/train_val/vitb14_arcface
+    metrics:
+      - runs/train_val/vitb14_arcface/metrics.json:
+          cache: false
