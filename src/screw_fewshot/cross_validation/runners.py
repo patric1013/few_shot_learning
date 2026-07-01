@@ -9,6 +9,7 @@ import torch
 from sklearn.model_selection import StratifiedKFold
 
 from ..artifacts import save_config, save_label_map, save_projector, save_prototypes
+from ..config import CrossValidationConfig, coerce_cross_validation_config
 from ..data import class_counts, scan_dataset
 from ..embedding import extract_embeddings
 from ..metrics import compute_prototypes, evaluate_train_test
@@ -319,7 +320,8 @@ def run_train_val_kfold(args: argparse.Namespace, out_dir: Path, device: torch.d
     )
     print(f"Saved train/val 5-fold artifacts to: {out_dir}")
 
-def run_cross_validation(args: argparse.Namespace) -> None:
+def run_cross_validation(config_or_args: CrossValidationConfig | argparse.Namespace) -> None:
+    args = coerce_cross_validation_config(config_or_args)
     start = time.time()
     set_seed(args.seed)
     out_dir = ensure_dir(args.out_dir)

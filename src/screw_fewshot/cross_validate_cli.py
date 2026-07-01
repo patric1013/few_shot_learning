@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 
+from .config import cross_validation_config_from_namespace
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run stratified k-fold train/test evaluation.")
@@ -48,11 +50,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     parser = build_parser()
-    args = parser.parse_args()
+    config = cross_validation_config_from_namespace(parser.parse_args())
 
     from .cross_validation.runners import run_cross_validation
 
-    run_cross_validation(args)
+    run_cross_validation(config)
 
 
 if __name__ == "__main__":
