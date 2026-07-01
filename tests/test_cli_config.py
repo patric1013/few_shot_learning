@@ -8,8 +8,9 @@ from screw_fewshot.config import (
     CrossValidationConfig,
     coerce_cross_validation_config,
     cross_validation_config_from_namespace,
+    cross_validation_config_to_flat_dict,
 )
-from screw_fewshot.cross_validate_cli import build_parser
+from screw_fewshot.cross_validate_cli import build_parser, parse_config
 
 
 def test_cross_validation_config_defaults_match_cli_parser() -> None:
@@ -187,3 +188,169 @@ def test_coerce_cross_validation_config_accepts_namespace_and_config() -> None:
     assert isinstance(cfg, CrossValidationConfig)
     assert cfg.data_dir == Path("custom_dataset")
     assert coerce_cross_validation_config(cfg) is cfg
+
+
+def test_yaml_config_maps_nested_fields(tmp_path: Path) -> None:
+    config_path = tmp_path / "experiment.yaml"
+    config_path.write_text(
+        """
+data:
+  dir: data/raw/new_dataset_20shot
+model:
+  name: dinov2_vitb14
+  pooling: cls
+  unfreeze_last_layers: 1
+training:
+  mode: train_val_only
+  classifier_only: true
+  classifier_head: arcface
+  epochs: 80
+  batch_size: 24
+  lr: 0.001
+  val_fraction: 0.25
+output:
+  dir: runs/train_val/vitb14_arcface
+""",
+        encoding="utf-8",
+    )
+
+    cfg = parse_config(["--config", str(config_path)])
+
+    assert cfg.data_dir == Path("data/raw/new_dataset_20shot")
+    assert cfg.out_dir == Path("runs/train_val/vitb14_arcface")
+    assert cfg.model == "dinov2_vitb14"
+    assert cfg.pooling == "cls"
+    assert cfg.unfreeze_last_layers == 1
+    assert cfg.train_val_only is True
+    assert cfg.classifier_only is True
+    assert cfg.classifier_head == "arcface"
+    assert cfg.epochs == 80
+    assert cfg.batch_size == 24
+    assert cfg.lr == pytest.approx(0.001)
+    assert cfg.val_fraction == pytest.approx(0.25)
+
+
+def test_cli_arguments_override_yaml_config(tmp_path: Path) -> None:
+    config_path = tmp_path / "experiment.yaml"
+    config_path.write_text(
+        """
+data:
+  dir: data/raw/new_dataset_20shot
+model:
+  name: dinov2_vitb14
+training:
+  mode: train_val_only
+  classifier_only: true
+  batch_size: 24
+  lr: 0.001
+output:
+  dir: runs/from_yaml
+""",
+        encoding="utf-8",
+    )
+
+    cfg = parse_config(
+        [
+            "--config",
+            str(config_path),
+            "--model",
+            "dinov2_vits14",
+            "--batch_size",
+            "8",
+            "--lr",
+            "0.02",
+            "--no-classifier_only",
+            "--no-train_val_only",
+        ]
+    )
+
+    assert cfg.model == "dinov2_vits14"
+    assert cfg.batch_size == 8
+    assert cfg.lr == pytest.approx(0.02)
+    assert cfg.classifier_only is False
+    assert cfg.train_val_only is False
+    assert cfg.out_dir == Path("runs/from_yaml")
+
+
+def test_equivalent_cli_and_yaml_inputs_produce_same_core_config(tmp_path: Path) -> None:
+    config_path = tmp_path / "train_val_classifier.yaml"
+    config_path.write_text(
+        """
+data:
+  dir: data/raw/new_dataset_20shot
+model:
+  name: dinov2_vitb14
+  pooling: cls
+  topk_patches: 8
+  unfreeze_last_layers: 1
+runtime:
+  seed: 42
+image:
+  size: 224
+training:
+  mode: train_val_only
+  classifier_only: true
+  classifier_head: arcface
+  epochs: 80
+  batch_size: 24
+  lr: 0.001
+  val_fraction: 0.2
+output:
+  dir: runs/train_val/vitb14_arcface
+""",
+        encoding="utf-8",
+    )
+    cli_cfg = parse_config(
+        [
+            "--data_dir",
+            "data/raw/new_dataset_20shot",
+            "--out_dir",
+            "runs/train_val/vitb14_arcface",
+            "--model",
+            "dinov2_vitb14",
+            "--pooling",
+            "cls",
+            "--topk_patches",
+            "8",
+            "--unfreeze_last_layers",
+            "1",
+            "--seed",
+            "42",
+            "--image_size",
+            "224",
+            "--train_val_only",
+            "--classifier_only",
+            "--classifier_head",
+            "arcface",
+            "--epochs",
+            "80",
+            "--batch_size",
+            "24",
+            "--lr",
+            "0.001",
+            "--val_fraction",
+            "0.2",
+        ]
+    )
+    yaml_cfg = parse_config(["--config", str(config_path)])
+
+    core_keys = {
+        "data_dir",
+        "out_dir",
+        "model",
+        "pooling",
+        "topk_patches",
+        "unfreeze_last_layers",
+        "seed",
+        "image_size",
+        "train_val_only",
+        "classifier_only",
+        "classifier_head",
+        "epochs",
+        "batch_size",
+        "lr",
+        "val_fraction",
+    }
+    cli_core = {key: cross_validation_config_to_flat_dict(cli_cfg)[key] for key in core_keys}
+    yaml_core = {key: cross_validation_config_to_flat_dict(yaml_cfg)[key] for key in core_keys}
+    assert yaml_core == cli_core

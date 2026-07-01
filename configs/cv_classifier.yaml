@@ -1,0 +1,37 @@
+data:
+  dir: data/raw/new_dataset_20shot
+
+model:
+  name: dinov2_vitb14
+  pooling: cls
+  topk_patches: 8
+  unfreeze_last_layers: 1
+
+runtime:
+  device: auto
+  num_workers: 0
+  seed: 42
+
+image:
+  size: 224
+  train_crop_scale_min: 0.92
+
+folds: 5
+
+training:
+  mode: cv
+  classifier_only: true
+  classifier_head: arcface
+  epochs: 80
+  batch_size: 24
+  lr: 0.001
+  backbone_lr: 0.00001
+  weight_decay: 0.0001
+  eval_interval: 5
+  patience: 20
+  classifier_val_fraction: 0.2
+  arcface_s: 30.0
+  arcface_m: 0.2
+
+output:
+  dir: runs/cv/vitb14_arcface

@@ -1,0 +1,26 @@
+data:
+  dir: data/raw/new_dataset_20shot
+
+model:
+  name: dinov2_vits14
+  pooling: cls
+
+runtime:
+  device: auto
+  num_workers: 0
+  seed: 42
+
+image:
+  size: 224
+  train_crop_scale_min: 0.92
+
+training:
+  min_shots: 1
+  max_shots: null
+  repeats: 5
+  epochs: 80
+  batch_size: 24
+  lr: 0.001
+
+output:
+  dir: runs/min_train_size/vits14

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Mapping
 
 
 @dataclass(frozen=True)
@@ -239,56 +240,319 @@ class CrossValidationConfig:
         return self.projection.dropout
 
 
-def cross_validation_config_from_namespace(args: argparse.Namespace) -> CrossValidationConfig:
+_CONFIG_KEYS = {
+    "data_dir",
+    "out_dir",
+    "device",
+    "num_workers",
+    "seed",
+    "model",
+    "pooling",
+    "topk_patches",
+    "unfreeze_last_layers",
+    "folds",
+    "max_folds",
+    "train_val_only",
+    "train_val_folds",
+    "val_fraction",
+    "image_size",
+    "train_crop_scale_min",
+    "epochs",
+    "batch_size",
+    "samples_per_class",
+    "batches_per_epoch",
+    "lr",
+    "backbone_lr",
+    "weight_decay",
+    "temperature",
+    "supcon_weight",
+    "ce_weight",
+    "eval_interval",
+    "patience",
+    "classifier_only",
+    "classifier_head",
+    "arcface_s",
+    "arcface_m",
+    "cosface_s",
+    "cosface_m",
+    "classifier_val_fraction",
+    "hidden_dim",
+    "embedding_dim",
+    "dropout",
+}
+
+
+def default_cross_validation_config() -> CrossValidationConfig:
+    return CrossValidationConfig(paths=PathsConfig(data_dir=Path("dataset"), out_dir=Path("artifacts_5fold")))
+
+
+def cross_validation_config_to_flat_dict(config: CrossValidationConfig) -> dict[str, Any]:
+    return {
+        "data_dir": config.data_dir,
+        "out_dir": config.out_dir,
+        "device": config.device,
+        "num_workers": config.num_workers,
+        "seed": config.seed,
+        "model": config.model,
+        "pooling": config.pooling,
+        "topk_patches": config.topk_patches,
+        "unfreeze_last_layers": config.unfreeze_last_layers,
+        "folds": config.folds,
+        "max_folds": config.max_folds,
+        "train_val_only": config.train_val_only,
+        "train_val_folds": config.train_val_folds,
+        "val_fraction": config.val_fraction,
+        "image_size": config.image_size,
+        "train_crop_scale_min": config.train_crop_scale_min,
+        "epochs": config.epochs,
+        "batch_size": config.batch_size,
+        "samples_per_class": config.samples_per_class,
+        "batches_per_epoch": config.batches_per_epoch,
+        "lr": config.lr,
+        "backbone_lr": config.backbone_lr,
+        "weight_decay": config.weight_decay,
+        "temperature": config.temperature,
+        "supcon_weight": config.supcon_weight,
+        "ce_weight": config.ce_weight,
+        "eval_interval": config.eval_interval,
+        "patience": config.patience,
+        "classifier_only": config.classifier_only,
+        "classifier_head": config.classifier_head,
+        "arcface_s": config.arcface_s,
+        "arcface_m": config.arcface_m,
+        "cosface_s": config.cosface_s,
+        "cosface_m": config.cosface_m,
+        "classifier_val_fraction": config.classifier_val_fraction,
+        "hidden_dim": config.hidden_dim,
+        "embedding_dim": config.embedding_dim,
+        "dropout": config.dropout,
+    }
+
+
+def _config_from_flat_dict(values: Mapping[str, Any]) -> CrossValidationConfig:
     return CrossValidationConfig(
-        paths=PathsConfig(data_dir=Path(args.data_dir), out_dir=Path(args.out_dir)),
-        runtime=RuntimeConfig(device=args.device, num_workers=args.num_workers, seed=args.seed),
+        paths=PathsConfig(data_dir=Path(values["data_dir"]), out_dir=Path(values["out_dir"])),
+        runtime=RuntimeConfig(
+            device=values["device"],
+            num_workers=values["num_workers"],
+            seed=values["seed"],
+        ),
         encoder=EncoderConfig(
-            model=args.model,
-            pooling=args.pooling,
-            topk_patches=args.topk_patches,
-            unfreeze_last_layers=args.unfreeze_last_layers,
+            model=values["model"],
+            pooling=values["pooling"],
+            topk_patches=values["topk_patches"],
+            unfreeze_last_layers=values["unfreeze_last_layers"],
         ),
         folding=FoldConfig(
-            folds=args.folds,
-            max_folds=args.max_folds,
-            train_val_only=args.train_val_only,
-            train_val_folds=args.train_val_folds,
-            val_fraction=args.val_fraction,
+            folds=values["folds"],
+            max_folds=values["max_folds"],
+            train_val_only=values["train_val_only"],
+            train_val_folds=values["train_val_folds"],
+            val_fraction=values["val_fraction"],
         ),
         augmentation=AugmentationConfig(
-            image_size=args.image_size,
-            train_crop_scale_min=args.train_crop_scale_min,
+            image_size=values["image_size"],
+            train_crop_scale_min=values["train_crop_scale_min"],
         ),
         training=TrainingConfig(
-            epochs=args.epochs,
-            batch_size=args.batch_size,
-            samples_per_class=args.samples_per_class,
-            batches_per_epoch=args.batches_per_epoch,
-            lr=args.lr,
-            backbone_lr=args.backbone_lr,
-            weight_decay=args.weight_decay,
-            temperature=args.temperature,
-            supcon_weight=args.supcon_weight,
-            ce_weight=args.ce_weight,
-            eval_interval=args.eval_interval,
-            patience=args.patience,
+            epochs=values["epochs"],
+            batch_size=values["batch_size"],
+            samples_per_class=values["samples_per_class"],
+            batches_per_epoch=values["batches_per_epoch"],
+            lr=values["lr"],
+            backbone_lr=values["backbone_lr"],
+            weight_decay=values["weight_decay"],
+            temperature=values["temperature"],
+            supcon_weight=values["supcon_weight"],
+            ce_weight=values["ce_weight"],
+            eval_interval=values["eval_interval"],
+            patience=values["patience"],
         ),
         classifier=ClassifierConfig(
-            classifier_only=args.classifier_only,
-            classifier_head=args.classifier_head,
-            arcface_s=args.arcface_s,
-            arcface_m=args.arcface_m,
-            cosface_s=args.cosface_s,
-            cosface_m=args.cosface_m,
-            classifier_val_fraction=args.classifier_val_fraction,
+            classifier_only=values["classifier_only"],
+            classifier_head=values["classifier_head"],
+            arcface_s=values["arcface_s"],
+            arcface_m=values["arcface_m"],
+            cosface_s=values["cosface_s"],
+            cosface_m=values["cosface_m"],
+            classifier_val_fraction=values["classifier_val_fraction"],
         ),
         projection=ProjectionConfig(
-            hidden_dim=args.hidden_dim,
-            embedding_dim=args.embedding_dim,
-            dropout=args.dropout,
+            hidden_dim=values["hidden_dim"],
+            embedding_dim=values["embedding_dim"],
+            dropout=values["dropout"],
         ),
     )
+
+
+def _namespace_to_flat_dict(args: argparse.Namespace) -> dict[str, Any]:
+    return {key: getattr(args, key) for key in _CONFIG_KEYS if hasattr(args, key)}
+
+
+def _section(mapping: Mapping[str, Any], key: str) -> Mapping[str, Any]:
+    value = mapping.get(key, {})
+    if value is None:
+        return {}
+    if not isinstance(value, Mapping):
+        raise ValueError(f"Expected YAML section '{key}' to be a mapping")
+    return value
+
+
+def _copy_key(source: Mapping[str, Any], target: dict[str, Any], source_key: str, target_key: str) -> None:
+    if source_key in source and source[source_key] is not None:
+        target[target_key] = source[source_key]
+
+
+def _apply_mode(values: dict[str, Any], mode: Any) -> None:
+    if mode is None:
+        return
+    normalized = str(mode).strip().lower()
+    if normalized in {"cross_validation", "cross_validate", "cv", "kfold"}:
+        values["train_val_only"] = False
+        return
+    if normalized in {"train_val_only", "train_val", "train_val_classifier"}:
+        values["train_val_only"] = True
+        return
+    if normalized in {"train_val_kfold", "train_val_5fold"}:
+        values["train_val_only"] = True
+        values["train_val_folds"] = values["train_val_folds"] or values["folds"]
+        return
+    raise ValueError(f"Unsupported cross-validation mode in YAML config: {mode!r}")
+
+
+def _flat_overrides_from_yaml(mapping: Mapping[str, Any]) -> dict[str, Any]:
+    values: dict[str, Any] = {}
+
+    for key in _CONFIG_KEYS:
+        _copy_key(mapping, values, key, key)
+
+    data = _section(mapping, "data")
+    _copy_key(data, values, "dir", "data_dir")
+    _copy_key(data, values, "data_dir", "data_dir")
+
+    output = _section(mapping, "output")
+    _copy_key(output, values, "dir", "out_dir")
+    _copy_key(output, values, "out_dir", "out_dir")
+
+    runtime = _section(mapping, "runtime")
+    for key in ("device", "num_workers", "seed"):
+        _copy_key(runtime, values, key, key)
+
+    model = _section(mapping, "model")
+    _copy_key(model, values, "name", "model")
+    for key in ("model", "pooling", "topk_patches", "unfreeze_last_layers"):
+        _copy_key(model, values, key, key)
+
+    encoder = _section(mapping, "encoder")
+    _copy_key(encoder, values, "name", "model")
+    for key in ("model", "pooling", "topk_patches", "unfreeze_last_layers"):
+        _copy_key(encoder, values, key, key)
+
+    folds_value = mapping.get("folds", {})
+    if isinstance(folds_value, Mapping):
+        for key in ("folds", "max_folds", "train_val_only", "train_val_folds", "val_fraction"):
+            _copy_key(folds_value, values, key, key)
+    elif folds_value is not None:
+        values["folds"] = folds_value
+
+    image = _section(mapping, "image")
+    _copy_key(image, values, "size", "image_size")
+    for key in ("image_size", "train_crop_scale_min"):
+        _copy_key(image, values, key, key)
+
+    augmentation = _section(mapping, "augmentation")
+    _copy_key(augmentation, values, "size", "image_size")
+    for key in ("image_size", "train_crop_scale_min"):
+        _copy_key(augmentation, values, key, key)
+
+    training = _section(mapping, "training")
+    _copy_key(training, values, "epochs_requested", "epochs")
+    for key in (
+        "epochs",
+        "batch_size",
+        "samples_per_class",
+        "batches_per_epoch",
+        "lr",
+        "backbone_lr",
+        "unfreeze_last_layers",
+        "weight_decay",
+        "temperature",
+        "supcon_weight",
+        "ce_weight",
+        "eval_interval",
+        "patience",
+        "classifier_only",
+        "classifier_head",
+        "arcface_s",
+        "arcface_m",
+        "cosface_s",
+        "cosface_m",
+        "classifier_val_fraction",
+        "val_fraction",
+        "train_val_folds",
+    ):
+        _copy_key(training, values, key, key)
+    if "folds" in training and training["folds"] is not None:
+        values["train_val_folds"] = training["folds"]
+
+    classifier = _section(mapping, "classifier")
+    _copy_key(classifier, values, "only", "classifier_only")
+    _copy_key(classifier, values, "head", "classifier_head")
+    for key in (
+        "classifier_only",
+        "classifier_head",
+        "arcface_s",
+        "arcface_m",
+        "cosface_s",
+        "cosface_m",
+        "classifier_val_fraction",
+    ):
+        _copy_key(classifier, values, key, key)
+
+    projector = _section(mapping, "projector")
+    _copy_key(projector, values, "output_dim", "embedding_dim")
+    for key in ("hidden_dim", "embedding_dim", "dropout"):
+        _copy_key(projector, values, key, key)
+
+    projection = _section(mapping, "projection")
+    _copy_key(projection, values, "output_dim", "embedding_dim")
+    for key in ("hidden_dim", "embedding_dim", "dropout"):
+        _copy_key(projection, values, key, key)
+
+    _apply_mode(values, mapping.get("mode"))
+    _apply_mode(values, training.get("mode"))
+    return values
+
+
+def cross_validation_config_from_yaml(path: str | Path) -> CrossValidationConfig:
+    import yaml
+
+    config_path = Path(path)
+    with config_path.open("r", encoding="utf-8") as f:
+        data = yaml.safe_load(f) or {}
+    if not isinstance(data, Mapping):
+        raise ValueError(f"Expected YAML config to be a mapping: {config_path}")
+
+    values = cross_validation_config_to_flat_dict(default_cross_validation_config())
+    values.update(_flat_overrides_from_yaml(data))
+    return _config_from_flat_dict(values)
+
+
+def cross_validation_config_from_namespace(
+    args: argparse.Namespace,
+    cli_override_dests: set[str] | None = None,
+) -> CrossValidationConfig:
+    if getattr(args, "config", None):
+        values = cross_validation_config_to_flat_dict(cross_validation_config_from_yaml(args.config))
+        namespace_values = _namespace_to_flat_dict(args)
+        for key in sorted(cli_override_dests or set()):
+            if key in namespace_values:
+                values[key] = namespace_values[key]
+        return _config_from_flat_dict(values)
+
+    values = cross_validation_config_to_flat_dict(default_cross_validation_config())
+    values.update(_namespace_to_flat_dict(args))
+    return _config_from_flat_dict(values)
 
 
 def coerce_cross_validation_config(config_or_args: CrossValidationConfig | argparse.Namespace) -> CrossValidationConfig:
