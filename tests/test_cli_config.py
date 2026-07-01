@@ -11,6 +11,7 @@ from screw_fewshot.config import (
     cross_validation_config_to_flat_dict,
 )
 from screw_fewshot.cross_validate_cli import build_parser, parse_config
+from screw_fewshot.unfreeze_sweep_cli import build_sweep_plan
 
 
 def test_cross_validation_config_defaults_match_cli_parser() -> None:
@@ -272,6 +273,30 @@ output:
     assert cfg.out_dir == Path("runs/from_yaml")
 
 
+def test_yaml_train_val_kfold_mode_uses_scalar_folds(tmp_path: Path) -> None:
+    config_path = tmp_path / "train_val_kfold.yaml"
+    config_path.write_text(
+        """
+data:
+  dir: data/raw/new_dataset
+folds: 5
+training:
+  mode: train_val_kfold
+  classifier_only: true
+output:
+  dir: runs/train_val/vitb14_cls_arcface_unfreeze2_5fold
+""",
+        encoding="utf-8",
+    )
+
+    cfg = parse_config(["--config", str(config_path)])
+
+    assert cfg.train_val_only is True
+    assert cfg.folds == 5
+    assert cfg.train_val_folds == 5
+    assert cfg.classifier_only is True
+
+
 def test_equivalent_cli_and_yaml_inputs_produce_same_core_config(tmp_path: Path) -> None:
     config_path = tmp_path / "train_val_classifier.yaml"
     config_path.write_text(
@@ -354,3 +379,69 @@ output:
     cli_core = {key: cross_validation_config_to_flat_dict(cli_cfg)[key] for key in core_keys}
     yaml_core = {key: cross_validation_config_to_flat_dict(yaml_cfg)[key] for key in core_keys}
     assert yaml_core == cli_core
+
+
+def test_unfreeze_sweep_plan_uses_cls_arcface_base_config(tmp_path: Path) -> None:
+    config_path = tmp_path / "unfreeze_sweep.yaml"
+    config_path.write_text(
+        """
+data:
+  dir: data/raw/new_dataset
+model:
+  name: dinov2_vitb14
+  pooling: cls
+  unfreeze_last_layers: 2
+training:
+  mode: train_val_kfold
+  classifier_only: true
+  classifier_head: arcface
+  epochs: 80
+output:
+  dir: runs/train_val/vitb14_cls_arcface_unfreeze_sweep/unfreeze2
+sweep:
+  unfreeze_last_layers: [2, 3, 4]
+  output_root: runs/train_val/vitb14_cls_arcface_unfreeze_sweep
+""",
+        encoding="utf-8",
+    )
+
+    plan = build_sweep_plan(config_path)
+
+    assert plan.layers == (2, 3, 4)
+    assert plan.out_root == Path("runs/train_val/vitb14_cls_arcface_unfreeze_sweep")
+    assert [run.out_dir.name for run in plan.runs] == ["unfreeze2", "unfreeze3", "unfreeze4"]
+    assert [run.config.unfreeze_last_layers for run in plan.runs] == [2, 3, 4]
+    assert all(run.config.pooling == "cls" for run in plan.runs)
+    assert all(run.config.classifier_head == "arcface" for run in plan.runs)
+
+
+def test_unfreeze_sweep_cli_overrides_layers_and_output_root(tmp_path: Path) -> None:
+    config_path = tmp_path / "unfreeze_sweep.yaml"
+    config_path.write_text(
+        """
+data:
+  dir: data/raw/new_dataset
+model:
+  name: dinov2_vitb14
+  pooling: cls
+training:
+  mode: train_val_kfold
+  classifier_only: true
+  classifier_head: arcface
+output:
+  dir: runs/from_yaml/unfreeze2
+sweep:
+  unfreeze_last_layers: [2, 3]
+  output_root: runs/from_yaml
+""",
+        encoding="utf-8",
+    )
+
+    plan = build_sweep_plan(config_path, unfreeze_layers=[5, 6], out_root="runs/from_cli")
+
+    assert plan.layers == (5, 6)
+    assert plan.out_root == Path("runs/from_cli")
+    assert [run.out_dir for run in plan.runs] == [
+        Path("runs/from_cli/unfreeze5"),
+        Path("runs/from_cli/unfreeze6"),
+    ]

@@ -10,3 +10,14 @@ stages:
     metrics:
       - runs/train_val/vitb14_arcface/metrics.json:
           cache: false
+  train_val_cls_arcface_unfreeze_sweep:
+    cmd: MLFLOW_TRACKING_URI=file:./mlruns screw-unfreeze-sweep --config configs/train_val_classifier_vitb14_cls_arcface_unfreeze_sweep.yaml
+    deps:
+      - src
+      - configs/train_val_classifier_vitb14_cls_arcface_unfreeze_sweep.yaml
+      - data/raw/new_dataset
+    outs:
+      - runs/train_val/vitb14_cls_arcface_unfreeze_sweep
+    metrics:
+      - runs/train_val/vitb14_cls_arcface_unfreeze_sweep/unfreeze_sweep_summary.json:
+          cache: false

@@ -326,7 +326,12 @@ def run_train_val_kfold(args: argparse.Namespace, out_dir: Path, device: torch.d
     )
     print(f"Saved train/val 5-fold artifacts to: {out_dir}")
 
-def run_cross_validation(config_or_args: CrossValidationConfig | argparse.Namespace) -> None:
+def run_cross_validation(
+    config_or_args: CrossValidationConfig | argparse.Namespace,
+    *,
+    run_name: str | None = None,
+    nested: bool = False,
+) -> None:
     args = coerce_cross_validation_config(config_or_args)
     start = time.time()
     set_seed(args.seed)
@@ -343,7 +348,7 @@ def run_cross_validation(config_or_args: CrossValidationConfig | argparse.Namesp
     write_json(out_dir / "dataset_summary.json", {"num_images": len(records), "class_counts": counts})
     print(f"Loaded {len(records)} images from {len(class_names)} classes")
     print(f"Class counts: {counts}")
-    parent_run = tracking.start_run(Path(args.out_dir).name)
+    parent_run = tracking.start_run(run_name or Path(args.out_dir).name, nested=nested)
     tracking.log_params(cross_validation_config_to_flat_dict(args))
     tracking.log_artifact(out_dir / "dataset_summary.json")
 

@@ -34,6 +34,7 @@ screw-evaluate = "screw_fewshot.evaluate_cli:main"
 screw-compare-backbones = "screw_fewshot.compare_backbones_cli:main"
 screw-cross-validate = "screw_fewshot.cross_validate_cli:main"
 screw-min-train-size = "screw_fewshot.min_train_size_cli:main"
+screw-unfreeze-sweep = "screw_fewshot.unfreeze_sweep_cli:main"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]

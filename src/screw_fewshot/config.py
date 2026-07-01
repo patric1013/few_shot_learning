@@ -415,7 +415,7 @@ def _apply_mode(values: dict[str, Any], mode: Any) -> None:
         return
     if normalized in {"train_val_kfold", "train_val_5fold"}:
         values["train_val_only"] = True
-        values["train_val_folds"] = values["train_val_folds"] or values["folds"]
+        values["train_val_folds"] = values.get("train_val_folds") or values.get("folds", 5)
         return
     raise ValueError(f"Unsupported cross-validation mode in YAML config: {mode!r}")
 

@@ -19,6 +19,21 @@ def _mlflow():
     return mlflow
 
 
+def configure(*, tracking_uri: str | None = None, experiment_name: str | None = None) -> None:
+    if tracking_uri is not None:
+        os.environ["MLFLOW_TRACKING_URI"] = tracking_uri
+    if experiment_name is not None:
+        os.environ["MLFLOW_EXPERIMENT_NAME"] = experiment_name
+    if not is_tracking_enabled():
+        return
+
+    mlflow = _mlflow()
+    if tracking_uri is not None:
+        mlflow.set_tracking_uri(tracking_uri)
+    if experiment_name is not None:
+        mlflow.set_experiment(experiment_name)
+
+
 def start_run(run_name: str | None = None, *, nested: bool = False) -> bool:
     if not is_tracking_enabled():
         return False

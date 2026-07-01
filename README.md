@@ -56,11 +56,13 @@ screw-predict --image data/raw/dataset/NAS8804_7/capture_20260608_132412_497_glm
 screw-evaluate --data_dir data/raw/dataset --artifacts runs/train
 screw-compare-backbones --data_dir data/raw/dataset --models dinov2_vits14 dinov2_vitb14
 screw-cross-validate --config configs/train_val_classifier.yaml
+screw-unfreeze-sweep --config configs/train_val_classifier_vitb14_cls_arcface_unfreeze_sweep.yaml
 screw-min-train-size --data_dir data/raw/dataset --out_dir runs/min_train_size
 ```
 
 `screw-evaluate` 会重新计算原始 DINOv2 baseline 和训练后投影 embedding 的 leave-one-out prototype 指标。
 `screw-cross-validate` 会做分层交叉验证或 train/val classifier 实验；每一折只用训练折训练模型，测试折完全不参与训练。
+`screw-unfreeze-sweep` 会以 cls + ArcFace classifier 实验为基准，依次尝试多个 `unfreeze_last_layers`，并在启用 MLflow 时把每个层数作为独立 run 记录。
 `screw-min-train-size` 会按每类训练图数量递增测试，剩余图片全部作为验证集，寻找达到目标准确率的最小训练集。
 
 更多命令、YAML 配置、DVC 和 MLflow 示例见 [docs/cli.md](docs/cli.md)。

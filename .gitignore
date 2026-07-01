@@ -12,6 +12,7 @@ data/*
 !data/raw/.gitignore
 runs/
 mlruns/
+mlflow.db*
 models/
 *.pt
 *.pth
