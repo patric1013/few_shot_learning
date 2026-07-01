@@ -1,0 +1,41 @@
+[project]
+name = "screw-fewshot"
+version = "0.1.0"
+description = "DINOv2 + supervised contrastive few-shot recognition for screw head models."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.4",
+    "torch>=2.3",
+    "torchvision>=0.18",
+    "tqdm>=4.66",
+    "transformers>=4.42",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+screw-train = "screw_fewshot.train_cli:main"
+screw-predict = "screw_fewshot.predict_cli:main"
+screw-evaluate = "screw_fewshot.evaluate_cli:main"
+screw-compare-backbones = "screw_fewshot.compare_backbones_cli:main"
+screw-cross-validate = "screw_fewshot.cross_validate_cli:main"
+screw-min-train-size = "screw_fewshot.min_train_size_cli:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
