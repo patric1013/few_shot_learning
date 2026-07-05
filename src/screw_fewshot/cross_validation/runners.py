@@ -3,14 +3,14 @@ from __future__ import annotations
 import argparse
 import time
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 import torch
 from sklearn.model_selection import StratifiedKFold
 
-from .. import tracking
 from ..artifacts import save_config, save_label_map, save_projector, save_prototypes
-from ..config import CrossValidationConfig, coerce_cross_validation_config, cross_validation_config_to_flat_dict
+from ..config import CrossValidationConfig, coerce_cross_validation_config
 from ..data import class_counts, scan_dataset
 from ..embedding import extract_embeddings
 from ..metrics import compute_prototypes, evaluate_train_test
@@ -154,7 +154,6 @@ def run_train_val(args: argparse.Namespace, out_dir: Path, device: torch.device,
             },
         },
     )
-    tracking.log_run_outputs(out_dir, metrics, checkpoint_paths=[out_dir / "classifier.pt"])
     print("\n===== Train/Val summary =====")
     print(f"Classifier val accuracy: {val_result['accuracy']:.4f}")
     print(f"Saved train/val artifacts to: {out_dir}")
@@ -180,7 +179,6 @@ def run_train_val_kfold(args: argparse.Namespace, out_dir: Path, device: torch.d
 
         fold_start = time.time()
         fold_dir = ensure_dir(out_dir / f"fold_{fold_idx}")
-        fold_run = tracking.start_run(f"fold_{fold_idx}", nested=True)
         train_records = [records[int(index)] for index in train_idx]
         val_records = [records[int(index)] for index in val_idx]
         encoder = DinoEncoder(
@@ -255,8 +253,6 @@ def run_train_val_kfold(args: argparse.Namespace, out_dir: Path, device: torch.d
             "runtime_seconds": time.time() - fold_start,
         }
         write_json(fold_dir / "metrics.json", fold_report)
-        tracking.log_run_outputs(fold_dir, fold_report, checkpoint_paths=[fold_dir / "classifier.pt"])
-        tracking.end_run(fold_run)
         fold_reports.append(fold_report)
         splits_for_json.append(
             {
@@ -317,7 +313,6 @@ def run_train_val_kfold(args: argparse.Namespace, out_dir: Path, device: torch.d
             },
         },
     )
-    tracking.log_run_outputs(out_dir, summary)
     print("\n===== Train/Val 5-fold summary =====")
     print(
         "Classifier val accuracy: "
@@ -329,8 +324,8 @@ def run_train_val_kfold(args: argparse.Namespace, out_dir: Path, device: torch.d
 def run_cross_validation(
     config_or_args: CrossValidationConfig | argparse.Namespace,
     *,
-    run_name: str | None = None,
-    nested: bool = False,
+    epoch_callback: Callable[[int, dict], None] | None = None,
+    fold_callback: Callable[[int, dict], None] | None = None,
 ) -> None:
     args = coerce_cross_validation_config(config_or_args)
     start = time.time()
@@ -348,18 +343,13 @@ def run_cross_validation(
     write_json(out_dir / "dataset_summary.json", {"num_images": len(records), "class_counts": counts})
     print(f"Loaded {len(records)} images from {len(class_names)} classes")
     print(f"Class counts: {counts}")
-    parent_run = tracking.start_run(run_name or Path(args.out_dir).name, nested=nested)
-    tracking.log_params(cross_validation_config_to_flat_dict(args))
-    tracking.log_artifact(out_dir / "dataset_summary.json")
 
     if args.train_val_only:
         print(f"Using stratified train/val split on device: {device}")
         if args.train_val_folds is not None:
             run_train_val_kfold(args, out_dir, device, records, class_names)
-            tracking.end_run(parent_run)
             return
         run_train_val(args, out_dir, device, records, class_names)
-        tracking.end_run(parent_run)
         return
 
     print(f"Using {args.folds}-fold stratified CV on device: {device}")
@@ -385,7 +375,6 @@ def run_cross_validation(
 
         fold_start = time.time()
         fold_dir = ensure_dir(out_dir / f"fold_{fold_idx}")
-        fold_run = tracking.start_run(f"fold_{fold_idx}", nested=True)
         train_records = [records[int(i)] for i in train_idx]
         test_records = [records[int(i)] for i in test_idx]
         fold_seed = args.seed + fold_idx
@@ -459,6 +448,11 @@ def run_cross_validation(
                 device=device,
                 args=args,
                 fold_dir=fold_dir,
+                epoch_callback=(
+                    (lambda row, fold_idx=fold_idx: epoch_callback(fold_idx, row))
+                    if epoch_callback is not None
+                    else None
+                ),
             )
             classifier_result = _classifier_image_report(
                 encoder=encoder,
@@ -514,9 +508,9 @@ def run_cross_validation(
                 "runtime_seconds": time.time() - fold_start,
             }
             write_json(fold_dir / "metrics.json", fold_report)
-            tracking.log_run_outputs(fold_dir, fold_report, checkpoint_paths=[fold_dir / "classifier.pt"])
-            tracking.end_run(fold_run)
             fold_reports.append(fold_report)
+            if fold_callback is not None:
+                fold_callback(fold_idx, dict(fold_report))
             print(f"Fold {fold_idx} classifier test accuracy: {classifier_result['accuracy']:.4f}")
             if shared_encoder is None:
                 del encoder
@@ -621,11 +615,6 @@ def run_cross_validation(
             "runtime_seconds": time.time() - fold_start,
         }
         write_json(fold_dir / "metrics.json", fold_report)
-        checkpoint_paths = [fold_dir / "projector.pt"]
-        if classifier is not None:
-            checkpoint_paths.append(fold_dir / "classifier.pt")
-        tracking.log_run_outputs(fold_dir, fold_report, checkpoint_paths=checkpoint_paths)
-        tracking.end_run(fold_run)
         fold_reports.append(fold_report)
         print(f"Fold {fold_idx} SupCon projected test accuracy: {projected_result.accuracy:.4f}")
         if classifier_result is not None:
@@ -697,8 +686,6 @@ def run_cross_validation(
             },
         },
     )
-    tracking.log_run_outputs(out_dir, summary)
-    tracking.end_run(parent_run)
     print("\n===== 5-fold summary =====")
     print(f"Raw DINOv2 test accuracy: {summary['raw_test_accuracy']['mean']:.4f} +/- {summary['raw_test_accuracy']['std']:.4f}")
     if summary["projected_test_accuracy"] is not None:

@@ -21,7 +21,7 @@ dev = [
     "pytest>=8.0",
 ]
 tracking = [
-    "mlflow>=2,<4",
+    "wandb>=0.17",
 ]
 dvc = [
     "dvc>=3,<4",
@@ -35,6 +35,7 @@ screw-compare-backbones = "screw_fewshot.compare_backbones_cli:main"
 screw-cross-validate = "screw_fewshot.cross_validate_cli:main"
 screw-min-train-size = "screw_fewshot.min_train_size_cli:main"
 screw-unfreeze-sweep = "screw_fewshot.unfreeze_sweep_cli:main"
+screw-head-sweep = "screw_fewshot.head_sweep_cli:main"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]

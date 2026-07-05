@@ -1,5 +1,5 @@
 data:
-  dir: data/raw/new_dataset
+  dir: data/new_dataset
 
 model:
   name: dinov2_vitb14
@@ -33,4 +33,8 @@ training:
   arcface_m: 0.2
 
 output:
-  dir: runs/train_val/vitb14_cls_arcface_unfreeze2_5fold
+  dir: runs/train_val/vitb14_cls_arcface_unfreeze_sweep/unfreeze2
+
+sweep:
+  unfreeze_last_layers: [2, 3, 4, 6]
+  output_root: runs/train_val/vitb14_cls_arcface_unfreeze_sweep

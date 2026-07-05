@@ -6,7 +6,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Mapping
 
-from . import tracking
 from .config import CrossValidationConfig, cross_validation_config_from_yaml
 from .cross_validation.runners import run_cross_validation
 from .utils import ensure_dir, read_json, read_yaml, write_json
@@ -43,7 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Sweep classifier unfreeze depth for cls + ArcFace experiments.")
     parser.add_argument(
         "--config",
-        default="configs/train_val_classifier_vitb14_cls_arcface_unfreeze_sweep.yaml",
+        default="configs/dinov2_vitb14/cls_arcface_unfreeze_sweep.yaml",
         help="Base YAML config. Optional sweep.* keys are read from the same file.",
     )
     parser.add_argument(
@@ -54,8 +53,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override sweep.unfreeze_last_layers from the YAML config.",
     )
     parser.add_argument("--out_root", default=None, help="Override sweep.output_root from the YAML config.")
-    parser.add_argument("--tracking_uri", default=None, help="Set MLFLOW_TRACKING_URI before running the sweep.")
-    parser.add_argument("--experiment_name", default=None, help="Set the MLflow experiment name when tracking is enabled.")
     return parser
 
 
@@ -164,21 +161,6 @@ def _primary_metric(summary: Mapping[str, Any]) -> dict[str, Any]:
     return {"primary_metric": None, "primary_metric_mean": None, "primary_metric_std": None}
 
 
-def _sweep_metric_logs(rows: list[dict[str, Any]]) -> dict[str, float]:
-    metrics = {}
-    for row in rows:
-        metric_name = row.get("primary_metric")
-        metric_mean = row.get("primary_metric_mean")
-        metric_std = row.get("primary_metric_std")
-        layer = row["unfreeze_last_layers"]
-        if metric_name is None or metric_mean is None:
-            continue
-        metrics[f"unfreeze_{layer}.{metric_name}.mean"] = float(metric_mean)
-        if metric_std is not None:
-            metrics[f"unfreeze_{layer}.{metric_name}.std"] = float(metric_std)
-    return metrics
-
-
 def _best_row(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
     ranked = [row for row in rows if row.get("primary_metric_mean") is not None]
     if not ranked:
@@ -187,7 +169,6 @@ def _best_row(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
 
 
 def run_unfreeze_sweep(args: argparse.Namespace) -> None:
-    tracking.configure(tracking_uri=args.tracking_uri, experiment_name=args.experiment_name)
     plan = build_sweep_plan(
         args.config,
         unfreeze_layers=args.unfreeze_layers,
@@ -200,53 +181,33 @@ def run_unfreeze_sweep(args: argparse.Namespace) -> None:
         "Running cls + ArcFace unfreeze sweep: "
         f"layers={list(plan.layers)} output={plan.out_root}"
     )
-    parent_run = tracking.start_run(plan.out_root.name)
-    tracking.log_params(
-        {
-            "sweep.kind": "unfreeze_last_layers",
-            "sweep.config": str(plan.config_path),
-            "sweep.layers": ",".join(str(layer) for layer in plan.layers),
-            "sweep.output_root": str(plan.out_root),
-        }
-    )
-    tracking.log_artifact(plan.config_path)
 
     rows: list[dict[str, Any]] = []
     summary_path = plan.out_root / "unfreeze_sweep_summary.json"
-    try:
-        for run in plan.runs:
-            print(f"\n===== Unfreeze {run.unfreeze_last_layers} layers =====")
-            run_cross_validation(
-                run.config,
-                run_name=f"unfreeze{run.unfreeze_last_layers}",
-                nested=parent_run,
-            )
+    for run in plan.runs:
+        print(f"\n===== Unfreeze {run.unfreeze_last_layers} layers =====")
+        run_cross_validation(run.config)
 
-            run_summary_path = _summary_path(run.out_dir)
-            run_summary = read_json(run_summary_path)
-            row = {
-                "unfreeze_last_layers": run.unfreeze_last_layers,
-                "out_dir": str(run.out_dir),
-                "summary_path": str(run_summary_path),
-                **_primary_metric(run_summary),
-            }
-            rows.append(row)
-            write_json(
-                summary_path,
-                {
-                    "method": "cls_arcface_unfreeze_sweep",
-                    "config": str(plan.config_path),
-                    "out_root": str(plan.out_root),
-                    "runs": rows,
-                    "best": _best_row(rows),
-                    "runtime_seconds": time.time() - start,
-                },
-            )
-    finally:
-        if rows:
-            tracking.log_artifact(summary_path)
-            tracking.log_metrics(_sweep_metric_logs(rows))
-        tracking.end_run(parent_run)
+        run_summary_path = _summary_path(run.out_dir)
+        run_summary = read_json(run_summary_path)
+        row = {
+            "unfreeze_last_layers": run.unfreeze_last_layers,
+            "out_dir": str(run.out_dir),
+            "summary_path": str(run_summary_path),
+            **_primary_metric(run_summary),
+        }
+        rows.append(row)
+        write_json(
+            summary_path,
+            {
+                "method": "cls_arcface_unfreeze_sweep",
+                "config": str(plan.config_path),
+                "out_root": str(plan.out_root),
+                "runs": rows,
+                "best": _best_row(rows),
+                "runtime_seconds": time.time() - start,
+            },
+        )
 
     print("\n===== Unfreeze sweep summary =====")
     best = _best_row(rows)

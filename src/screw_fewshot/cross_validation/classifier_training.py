@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 import torch
@@ -28,6 +29,7 @@ def _train_classifier_for_fold(
     device: torch.device,
     args: argparse.Namespace,
     fold_dir: Path,
+    epoch_callback: Callable[[dict], None] | None = None,
 ) -> tuple[torch.nn.Module, dict]:
     if args.unfreeze_last_layers > 0:
         encoder.train()
@@ -95,8 +97,19 @@ def _train_classifier_for_fold(
                 desc=f"classifier eval epoch {epoch:03d}",
             )
             score = selection_result["accuracy"]
-            row.update({f"classifier_{selection_name}_accuracy": score, "score": score})
-            print(f"Epoch {epoch:03d} loss={mean_loss:.4f} classifier_{selection_name}={score:.4f}")
+            selection_loss = selection_result["loss"]
+            row.update(
+                {
+                    f"classifier_{selection_name}_accuracy": score,
+                    f"classifier_{selection_name}_loss": selection_loss,
+                    "score": score,
+                }
+            )
+            print(
+                f"Epoch {epoch:03d} loss={mean_loss:.4f} "
+                f"classifier_{selection_name}={score:.4f} "
+                f"classifier_{selection_name}_loss={selection_loss:.4f}"
+            )
             if score > best_score:
                 best_score = score
                 best_epoch = epoch
@@ -108,6 +121,8 @@ def _train_classifier_for_fold(
             print(f"Epoch {epoch:03d} loss={mean_loss:.4f}")
 
         history.append(row)
+        if epoch_callback is not None:
+            epoch_callback(dict(row))
         if best_state is not None and epoch - best_epoch >= args.patience:
             print(f"Early stopping at epoch {epoch}; best epoch was {best_epoch}")
             break

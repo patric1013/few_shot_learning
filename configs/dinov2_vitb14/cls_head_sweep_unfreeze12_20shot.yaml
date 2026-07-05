@@ -1,0 +1,56 @@
+data:
+  dir: data/new_dataset_20shot
+
+model:
+  name: dinov2_vitb14
+  pooling: cls
+  topk_patches: 8
+  unfreeze_last_layers: 12
+
+runtime:
+  device: auto
+  num_workers: 0
+  seed: 42
+
+image:
+  size: 224
+  train_crop_scale_min: 0.92
+
+folds: 5
+
+training:
+  mode: cv
+  classifier_only: true
+  classifier_head: arcface
+  epochs: 80
+  batch_size: 12
+  lr: 0.001
+  backbone_lr: 0.000005
+  weight_decay: 0.0001
+  eval_interval: 5
+  patience: 20
+  classifier_val_fraction: 0.2
+  arcface_s: 30.0
+  arcface_m: 0.2
+  cosface_s: 30.0
+  cosface_m: 0.2
+  cosine_s: 30.0
+  mlp_hidden_dim: 512
+  mlp_dropout: 0.1
+  subcenter_k: 3
+  subcenter_s: 30.0
+  subcenter_m: 0.2
+
+output:
+  dir: artifacts/head_sweep_new_dataset_20shot_vitb14_unfreeze12/arcface
+
+sweep:
+  heads:
+    - linear
+    - mlp
+    - cosine
+    - arcface
+    - cosface
+    - subcenter_arcface
+  output_root: artifacts/head_sweep_new_dataset_20shot_vitb14_unfreeze12
+  wandb_group: head_sweep_new_dataset_20shot_vitb14_unfreeze12

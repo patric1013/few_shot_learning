@@ -22,7 +22,7 @@ from .viz import plot_confusion_matrix, plot_embeddings
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Train DINOv2 + SupCon prototype screw recognizer.")
-    parser.add_argument("--data_dir", default="dataset")
+    parser.add_argument("--data_dir", default="data/dataset")
     parser.add_argument("--model", default="dinov2_vits14")
     parser.add_argument("--pooling", default="cls", choices=["cls", "mean", "cls_mean", "cls_topk_attn"])
     parser.add_argument("--topk_patches", type=int, default=8)

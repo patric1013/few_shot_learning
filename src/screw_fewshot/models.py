@@ -158,6 +158,53 @@ class ClassificationHead(nn.Module):
         return self.linear(features)
 
 
+class MLPClassificationHead(nn.Module):
+    def __init__(
+        self,
+        input_dim: int,
+        num_classes: int,
+        *,
+        hidden_dim: int = 512,
+        dropout: float = 0.1,
+    ) -> None:
+        super().__init__()
+        if hidden_dim < 1:
+            raise ValueError("hidden_dim must be >= 1")
+        if dropout < 0:
+            raise ValueError("dropout must be >= 0")
+
+        self.input_dim = input_dim
+        self.num_classes = num_classes
+        self.hidden_dim = hidden_dim
+        self.dropout = dropout
+        self.net = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden_dim, num_classes),
+        )
+
+    def forward(self, features: torch.Tensor, labels: torch.Tensor | None = None) -> torch.Tensor:
+        return self.net(features)
+
+
+class CosineClassificationHead(nn.Module):
+    def __init__(self, input_dim: int, num_classes: int, *, scale: float = 30.0) -> None:
+        super().__init__()
+        if scale <= 0:
+            raise ValueError("scale must be > 0")
+
+        self.input_dim = input_dim
+        self.num_classes = num_classes
+        self.scale = scale
+        self.weight = nn.Parameter(torch.empty(num_classes, input_dim))
+        nn.init.xavier_uniform_(self.weight)
+
+    def forward(self, features: torch.Tensor, labels: torch.Tensor | None = None) -> torch.Tensor:
+        cosine = F.linear(F.normalize(features, dim=1), F.normalize(self.weight, dim=1))
+        return cosine * self.scale
+
+
 class MarginClassificationHead(nn.Module):
     def __init__(
         self,
@@ -200,6 +247,45 @@ class MarginClassificationHead(nn.Module):
         return logits * self.scale
 
 
+class SubCenterArcFaceHead(nn.Module):
+    def __init__(
+        self,
+        input_dim: int,
+        num_classes: int,
+        *,
+        subcenters: int = 3,
+        scale: float = 30.0,
+        margin: float = 0.2,
+    ) -> None:
+        super().__init__()
+        if subcenters < 1:
+            raise ValueError("subcenters must be >= 1")
+        if scale <= 0:
+            raise ValueError("scale must be > 0")
+        if margin < 0:
+            raise ValueError("margin must be >= 0")
+
+        self.input_dim = input_dim
+        self.num_classes = num_classes
+        self.subcenters = subcenters
+        self.scale = scale
+        self.margin = margin
+        self.weight = nn.Parameter(torch.empty(num_classes * subcenters, input_dim))
+        nn.init.xavier_uniform_(self.weight)
+
+    def forward(self, features: torch.Tensor, labels: torch.Tensor | None = None) -> torch.Tensor:
+        cosine = F.linear(F.normalize(features, dim=1), F.normalize(self.weight, dim=1))
+        cosine = cosine.view(-1, self.num_classes, self.subcenters).max(dim=2).values
+        cosine = cosine.clamp(-1.0 + 1e-7, 1.0 - 1e-7)
+        if labels is None:
+            return cosine * self.scale
+
+        target_logits = torch.cos(torch.acos(cosine) + self.margin)
+        one_hot = F.one_hot(labels, num_classes=self.num_classes).to(dtype=cosine.dtype, device=cosine.device)
+        logits = cosine * (1.0 - one_hot) + target_logits * one_hot
+        return logits * self.scale
+
+
 def build_classifier(
     input_dim: int,
     num_classes: int,
@@ -207,9 +293,24 @@ def build_classifier(
     head_type: str = "linear",
     scale: float = 30.0,
     margin: float = 0.2,
+    cosine_s: float = 30.0,
+    mlp_hidden_dim: int = 512,
+    mlp_dropout: float = 0.1,
+    subcenter_k: int = 3,
+    subcenter_s: float = 30.0,
+    subcenter_m: float = 0.2,
 ) -> nn.Module:
     if head_type == "linear":
         return ClassificationHead(input_dim=input_dim, num_classes=num_classes)
+    if head_type == "mlp":
+        return MLPClassificationHead(
+            input_dim=input_dim,
+            num_classes=num_classes,
+            hidden_dim=mlp_hidden_dim,
+            dropout=mlp_dropout,
+        )
+    if head_type == "cosine":
+        return CosineClassificationHead(input_dim=input_dim, num_classes=num_classes, scale=cosine_s)
     if head_type in {"arcface", "cosface"}:
         return MarginClassificationHead(
             input_dim=input_dim,
@@ -218,7 +319,15 @@ def build_classifier(
             scale=scale,
             margin=margin,
         )
-    raise ValueError("head_type must be one of: linear, arcface, cosface")
+    if head_type == "subcenter_arcface":
+        return SubCenterArcFaceHead(
+            input_dim=input_dim,
+            num_classes=num_classes,
+            subcenters=subcenter_k,
+            scale=subcenter_s,
+            margin=subcenter_m,
+        )
+    raise ValueError("head_type must be one of: linear, mlp, cosine, arcface, cosface, subcenter_arcface")
 
 
 def projector_from_checkpoint(checkpoint: dict) -> ProjectionHead:

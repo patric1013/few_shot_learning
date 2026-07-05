@@ -9,7 +9,7 @@ from .config import CrossValidationConfig, cross_validation_config_from_namespac
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run stratified k-fold train/test evaluation.")
     parser.add_argument("--config", default=None, help="YAML experiment config. CLI flags override config values.")
-    parser.add_argument("--data_dir", default="dataset")
+    parser.add_argument("--data_dir", default="data/dataset")
     parser.add_argument("--model", default="dinov2_vits14")
     parser.add_argument("--pooling", default="cls", choices=["cls", "mean", "cls_mean", "cls_topk_attn"])
     parser.add_argument("--topk_patches", type=int, default=8)
@@ -34,11 +34,21 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--supcon_weight", type=float, default=1.0)
     parser.add_argument("--ce_weight", type=float, default=0.0)
     parser.add_argument("--classifier_only", action=argparse.BooleanOptionalAction, default=False)
-    parser.add_argument("--classifier_head", default="linear", choices=["linear", "arcface", "cosface"])
+    parser.add_argument(
+        "--classifier_head",
+        default="linear",
+        choices=["linear", "mlp", "cosine", "arcface", "cosface", "subcenter_arcface"],
+    )
     parser.add_argument("--arcface_s", type=float, default=30.0)
     parser.add_argument("--arcface_m", type=float, default=0.2)
     parser.add_argument("--cosface_s", type=float, default=30.0)
     parser.add_argument("--cosface_m", type=float, default=0.2)
+    parser.add_argument("--cosine_s", type=float, default=30.0)
+    parser.add_argument("--mlp_hidden_dim", type=int, default=512)
+    parser.add_argument("--mlp_dropout", type=float, default=0.1)
+    parser.add_argument("--subcenter_k", type=int, default=3)
+    parser.add_argument("--subcenter_s", type=float, default=30.0)
+    parser.add_argument("--subcenter_m", type=float, default=0.2)
     parser.add_argument("--classifier_val_fraction", type=float, default=0.0)
     parser.add_argument("--hidden_dim", type=int, default=512)
     parser.add_argument("--embedding_dim", type=int, default=256)

@@ -1,21 +1,21 @@
 stages:
   train_val_classifier:
-    cmd: screw-cross-validate --config configs/train_val_classifier.yaml
+    cmd: screw-cross-validate --config configs/dinov2_vitb14/cls_arcface_train_val.yaml
     deps:
       - src
-      - configs/train_val_classifier.yaml
-      - data/raw/new_dataset_20shot
+      - configs/dinov2_vitb14/cls_arcface_train_val.yaml
+      - data/new_dataset_20shot
     outs:
       - runs/train_val/vitb14_arcface
     metrics:
       - runs/train_val/vitb14_arcface/metrics.json:
           cache: false
   train_val_cls_arcface_unfreeze_sweep:
-    cmd: MLFLOW_TRACKING_URI=file:./mlruns screw-unfreeze-sweep --config configs/train_val_classifier_vitb14_cls_arcface_unfreeze_sweep.yaml
+    cmd: screw-unfreeze-sweep --config configs/dinov2_vitb14/cls_arcface_unfreeze_sweep.yaml
     deps:
       - src
-      - configs/train_val_classifier_vitb14_cls_arcface_unfreeze_sweep.yaml
-      - data/raw/new_dataset
+      - configs/dinov2_vitb14/cls_arcface_unfreeze_sweep.yaml
+      - data/new_dataset
     outs:
       - runs/train_val/vitb14_cls_arcface_unfreeze_sweep
     metrics:

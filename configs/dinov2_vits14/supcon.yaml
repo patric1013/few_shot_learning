@@ -1,5 +1,5 @@
 data:
-  dir: data/raw/new_dataset_20shot
+  dir: data/new_dataset_20shot
 
 model:
   name: dinov2_vits14
@@ -20,6 +20,8 @@ folds: 5
 
 training:
   mode: cv
+  classifier_only: false
+  classifier_head: linear
   epochs: 80
   batch_size: 24
   samples_per_class: 4
@@ -32,15 +34,6 @@ training:
   ce_weight: 0.0
   eval_interval: 5
   patience: 20
-  classifier_only: false
-  classifier_head: linear
-  classifier_val_fraction: 0.0
-
-classifier:
-  arcface_s: 30.0
-  arcface_m: 0.2
-  cosface_s: 30.0
-  cosface_m: 0.2
 
 projector:
   hidden_dim: 512
@@ -48,4 +41,4 @@ projector:
   dropout: 0.1
 
 output:
-  dir: runs/base
+  dir: runs/cv/supcon_vits14

@@ -66,6 +66,12 @@ class ClassifierConfig:
     arcface_m: float = 0.2
     cosface_s: float = 30.0
     cosface_m: float = 0.2
+    cosine_s: float = 30.0
+    mlp_hidden_dim: int = 512
+    mlp_dropout: float = 0.1
+    subcenter_k: int = 3
+    subcenter_s: float = 30.0
+    subcenter_m: float = 0.2
     classifier_val_fraction: float = 0.0
 
 
@@ -224,6 +230,30 @@ class CrossValidationConfig:
         return self.classifier.cosface_m
 
     @property
+    def cosine_s(self) -> float:
+        return self.classifier.cosine_s
+
+    @property
+    def mlp_hidden_dim(self) -> int:
+        return self.classifier.mlp_hidden_dim
+
+    @property
+    def mlp_dropout(self) -> float:
+        return self.classifier.mlp_dropout
+
+    @property
+    def subcenter_k(self) -> int:
+        return self.classifier.subcenter_k
+
+    @property
+    def subcenter_s(self) -> float:
+        return self.classifier.subcenter_s
+
+    @property
+    def subcenter_m(self) -> float:
+        return self.classifier.subcenter_m
+
+    @property
     def classifier_val_fraction(self) -> float:
         return self.classifier.classifier_val_fraction
 
@@ -275,6 +305,12 @@ _CONFIG_KEYS = {
     "arcface_m",
     "cosface_s",
     "cosface_m",
+    "cosine_s",
+    "mlp_hidden_dim",
+    "mlp_dropout",
+    "subcenter_k",
+    "subcenter_s",
+    "subcenter_m",
     "classifier_val_fraction",
     "hidden_dim",
     "embedding_dim",
@@ -283,7 +319,7 @@ _CONFIG_KEYS = {
 
 
 def default_cross_validation_config() -> CrossValidationConfig:
-    return CrossValidationConfig(paths=PathsConfig(data_dir=Path("dataset"), out_dir=Path("artifacts_5fold")))
+    return CrossValidationConfig(paths=PathsConfig(data_dir=Path("data/dataset"), out_dir=Path("artifacts_5fold")))
 
 
 def cross_validation_config_to_flat_dict(config: CrossValidationConfig) -> dict[str, Any]:
@@ -322,6 +358,12 @@ def cross_validation_config_to_flat_dict(config: CrossValidationConfig) -> dict[
         "arcface_m": config.arcface_m,
         "cosface_s": config.cosface_s,
         "cosface_m": config.cosface_m,
+        "cosine_s": config.cosine_s,
+        "mlp_hidden_dim": config.mlp_hidden_dim,
+        "mlp_dropout": config.mlp_dropout,
+        "subcenter_k": config.subcenter_k,
+        "subcenter_s": config.subcenter_s,
+        "subcenter_m": config.subcenter_m,
         "classifier_val_fraction": config.classifier_val_fraction,
         "hidden_dim": config.hidden_dim,
         "embedding_dim": config.embedding_dim,
@@ -375,6 +417,12 @@ def _config_from_flat_dict(values: Mapping[str, Any]) -> CrossValidationConfig:
             arcface_m=values["arcface_m"],
             cosface_s=values["cosface_s"],
             cosface_m=values["cosface_m"],
+            cosine_s=values["cosine_s"],
+            mlp_hidden_dim=values["mlp_hidden_dim"],
+            mlp_dropout=values["mlp_dropout"],
+            subcenter_k=values["subcenter_k"],
+            subcenter_s=values["subcenter_s"],
+            subcenter_m=values["subcenter_m"],
             classifier_val_fraction=values["classifier_val_fraction"],
         ),
         projection=ProjectionConfig(
@@ -487,6 +535,12 @@ def _flat_overrides_from_yaml(mapping: Mapping[str, Any]) -> dict[str, Any]:
         "arcface_m",
         "cosface_s",
         "cosface_m",
+        "cosine_s",
+        "mlp_hidden_dim",
+        "mlp_dropout",
+        "subcenter_k",
+        "subcenter_s",
+        "subcenter_m",
         "classifier_val_fraction",
         "val_fraction",
         "train_val_folds",
@@ -505,6 +559,12 @@ def _flat_overrides_from_yaml(mapping: Mapping[str, Any]) -> dict[str, Any]:
         "arcface_m",
         "cosface_s",
         "cosface_m",
+        "cosine_s",
+        "mlp_hidden_dim",
+        "mlp_dropout",
+        "subcenter_k",
+        "subcenter_s",
+        "subcenter_m",
         "classifier_val_fraction",
     ):
         _copy_key(classifier, values, key, key)

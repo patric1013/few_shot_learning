@@ -1,5 +1,5 @@
 data:
-  dir: data/raw/new_dataset_20shot
+  dir: data/new_dataset_20shot
 
 model:
   name: dinov2_vits14

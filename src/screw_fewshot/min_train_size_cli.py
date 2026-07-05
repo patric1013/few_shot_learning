@@ -46,7 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Sweep per-class training set size with the remaining images used as validation."
     )
-    parser.add_argument("--data_dir", default="dataset")
+    parser.add_argument("--data_dir", default="data/dataset")
     parser.add_argument("--model", default="dinov2_vits14")
     parser.add_argument("--out_dir", default="artifacts_min_train_size")
     parser.add_argument("--device", default="auto")

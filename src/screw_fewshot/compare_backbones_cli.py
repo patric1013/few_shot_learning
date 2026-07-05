@@ -13,7 +13,7 @@ from .utils import ensure_dir, select_device, write_json
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Compare raw DINOv2 backbone prototype baselines.")
-    parser.add_argument("--data_dir", default="dataset")
+    parser.add_argument("--data_dir", default="data/dataset")
     parser.add_argument("--models", nargs="+", default=["dinov2_vits14", "dinov2_vitb14"])
     parser.add_argument("--out_dir", default="artifacts/backbone_comparison")
     parser.add_argument("--device", default="auto")

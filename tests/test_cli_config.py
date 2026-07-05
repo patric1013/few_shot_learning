@@ -11,6 +11,7 @@ from screw_fewshot.config import (
     cross_validation_config_to_flat_dict,
 )
 from screw_fewshot.cross_validate_cli import build_parser, parse_config
+from screw_fewshot.head_sweep_cli import build_head_sweep_plan
 from screw_fewshot.unfreeze_sweep_cli import build_sweep_plan
 
 
@@ -19,7 +20,7 @@ def test_cross_validation_config_defaults_match_cli_parser() -> None:
 
     cfg = cross_validation_config_from_namespace(args)
 
-    assert cfg.paths.data_dir == Path("dataset")
+    assert cfg.paths.data_dir == Path("data/dataset")
     assert cfg.paths.out_dir == Path("artifacts_5fold")
     assert cfg.runtime.device == "auto"
     assert cfg.runtime.num_workers == 0
@@ -53,6 +54,12 @@ def test_cross_validation_config_defaults_match_cli_parser() -> None:
     assert cfg.classifier.arcface_m == pytest.approx(0.2)
     assert cfg.classifier.cosface_s == pytest.approx(30.0)
     assert cfg.classifier.cosface_m == pytest.approx(0.2)
+    assert cfg.classifier.cosine_s == pytest.approx(30.0)
+    assert cfg.classifier.mlp_hidden_dim == 512
+    assert cfg.classifier.mlp_dropout == pytest.approx(0.1)
+    assert cfg.classifier.subcenter_k == 3
+    assert cfg.classifier.subcenter_s == pytest.approx(30.0)
+    assert cfg.classifier.subcenter_m == pytest.approx(0.2)
     assert cfg.classifier.classifier_val_fraction == pytest.approx(0.0)
     assert cfg.projection.hidden_dim == 512
     assert cfg.projection.embedding_dim == 256
@@ -120,6 +127,18 @@ def test_cross_validation_config_maps_custom_cli_arguments() -> None:
             "15",
             "--cosface_m",
             "0.15",
+            "--cosine_s",
+            "18",
+            "--mlp_hidden_dim",
+            "96",
+            "--mlp_dropout",
+            "0.35",
+            "--subcenter_k",
+            "4",
+            "--subcenter_s",
+            "22",
+            "--subcenter_m",
+            "0.25",
             "--classifier_val_fraction",
             "0.1",
             "--hidden_dim",
@@ -171,6 +190,12 @@ def test_cross_validation_config_maps_custom_cli_arguments() -> None:
     assert cfg.arcface_m == pytest.approx(0.4)
     assert cfg.cosface_s == pytest.approx(15.0)
     assert cfg.cosface_m == pytest.approx(0.15)
+    assert cfg.cosine_s == pytest.approx(18.0)
+    assert cfg.mlp_hidden_dim == 96
+    assert cfg.mlp_dropout == pytest.approx(0.35)
+    assert cfg.subcenter_k == 4
+    assert cfg.subcenter_s == pytest.approx(22.0)
+    assert cfg.subcenter_m == pytest.approx(0.25)
     assert cfg.classifier_val_fraction == pytest.approx(0.1)
     assert cfg.hidden_dim == 128
     assert cfg.embedding_dim == 64
@@ -196,7 +221,7 @@ def test_yaml_config_maps_nested_fields(tmp_path: Path) -> None:
     config_path.write_text(
         """
 data:
-  dir: data/raw/new_dataset_20shot
+  dir: data/new_dataset_20shot
 model:
   name: dinov2_vitb14
   pooling: cls
@@ -208,6 +233,7 @@ training:
   epochs: 80
   batch_size: 24
   lr: 0.001
+  subcenter_k: 4
   val_fraction: 0.25
 output:
   dir: runs/train_val/vitb14_arcface
@@ -217,7 +243,7 @@ output:
 
     cfg = parse_config(["--config", str(config_path)])
 
-    assert cfg.data_dir == Path("data/raw/new_dataset_20shot")
+    assert cfg.data_dir == Path("data/new_dataset_20shot")
     assert cfg.out_dir == Path("runs/train_val/vitb14_arcface")
     assert cfg.model == "dinov2_vitb14"
     assert cfg.pooling == "cls"
@@ -228,6 +254,7 @@ output:
     assert cfg.epochs == 80
     assert cfg.batch_size == 24
     assert cfg.lr == pytest.approx(0.001)
+    assert cfg.subcenter_k == 4
     assert cfg.val_fraction == pytest.approx(0.25)
 
 
@@ -236,7 +263,7 @@ def test_cli_arguments_override_yaml_config(tmp_path: Path) -> None:
     config_path.write_text(
         """
 data:
-  dir: data/raw/new_dataset_20shot
+  dir: data/new_dataset_20shot
 model:
   name: dinov2_vitb14
 training:
@@ -278,7 +305,7 @@ def test_yaml_train_val_kfold_mode_uses_scalar_folds(tmp_path: Path) -> None:
     config_path.write_text(
         """
 data:
-  dir: data/raw/new_dataset
+  dir: data/new_dataset
 folds: 5
 training:
   mode: train_val_kfold
@@ -302,7 +329,7 @@ def test_equivalent_cli_and_yaml_inputs_produce_same_core_config(tmp_path: Path)
     config_path.write_text(
         """
 data:
-  dir: data/raw/new_dataset_20shot
+  dir: data/new_dataset_20shot
 model:
   name: dinov2_vitb14
   pooling: cls
@@ -328,7 +355,7 @@ output:
     cli_cfg = parse_config(
         [
             "--data_dir",
-            "data/raw/new_dataset_20shot",
+            "data/new_dataset_20shot",
             "--out_dir",
             "runs/train_val/vitb14_arcface",
             "--model",
@@ -386,7 +413,7 @@ def test_unfreeze_sweep_plan_uses_cls_arcface_base_config(tmp_path: Path) -> Non
     config_path.write_text(
         """
 data:
-  dir: data/raw/new_dataset
+  dir: data/new_dataset
 model:
   name: dinov2_vitb14
   pooling: cls
@@ -420,7 +447,7 @@ def test_unfreeze_sweep_cli_overrides_layers_and_output_root(tmp_path: Path) -> 
     config_path.write_text(
         """
 data:
-  dir: data/raw/new_dataset
+  dir: data/new_dataset
 model:
   name: dinov2_vitb14
   pooling: cls
@@ -444,4 +471,82 @@ sweep:
     assert [run.out_dir for run in plan.runs] == [
         Path("runs/from_cli/unfreeze5"),
         Path("runs/from_cli/unfreeze6"),
+    ]
+
+
+def test_head_sweep_plan_uses_config_heads_and_wandb_group(tmp_path: Path) -> None:
+    config_path = tmp_path / "head_sweep.yaml"
+    config_path.write_text(
+        """
+data:
+  dir: data/new_dataset_20shot
+model:
+  name: dinov2_vitb14
+  pooling: cls
+  unfreeze_last_layers: 12
+training:
+  mode: cv
+  classifier_only: true
+  classifier_head: arcface
+  classifier_val_fraction: 0.2
+output:
+  dir: artifacts/head_sweep/arcface
+sweep:
+  heads: [linear, subcenter_arcface]
+  output_root: artifacts/head_sweep
+  wandb_group: custom_group
+""",
+        encoding="utf-8",
+    )
+
+    plan = build_head_sweep_plan(config_path)
+
+    assert plan.heads == ("linear", "subcenter_arcface")
+    assert plan.wandb_group == "custom_group"
+    assert [run.out_dir for run in plan.runs] == [
+        Path("artifacts/head_sweep/linear"),
+        Path("artifacts/head_sweep/subcenter_arcface"),
+    ]
+    assert [run.config.classifier_head for run in plan.runs] == ["linear", "subcenter_arcface"]
+    assert all(run.config.unfreeze_last_layers == 12 for run in plan.runs)
+
+
+def test_head_sweep_cli_overrides_heads_root_and_max_folds(tmp_path: Path) -> None:
+    config_path = tmp_path / "head_sweep.yaml"
+    config_path.write_text(
+        """
+data:
+  dir: data/new_dataset_20shot
+model:
+  name: dinov2_vitb14
+  pooling: cls
+  unfreeze_last_layers: 12
+training:
+  mode: cv
+  classifier_only: true
+  classifier_head: arcface
+output:
+  dir: artifacts/from_yaml/arcface
+sweep:
+  heads: [linear, arcface]
+  output_root: artifacts/from_yaml
+""",
+        encoding="utf-8",
+    )
+
+    plan = build_head_sweep_plan(
+        config_path,
+        heads=["mlp", "cosine"],
+        out_root="artifacts/from_cli",
+        max_folds=1,
+        wandb_group="cli_group",
+    )
+
+    assert plan.heads == ("mlp", "cosine")
+    assert plan.out_root == Path("artifacts/from_cli")
+    assert plan.wandb_group == "cli_group"
+    assert [run.config.max_folds for run in plan.runs] == [1, 1]
+    assert [run.out_dir for run in plan.runs] == [
+        Path("artifacts/from_cli/mlp"),
+        Path("artifacts/from_cli/cosine"),
     ]

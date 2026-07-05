@@ -17,7 +17,7 @@ from .viz import plot_confusion_matrix, plot_embeddings
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Evaluate raw DINOv2 and trained SupCon prototype embeddings.")
-    parser.add_argument("--data_dir", default="dataset")
+    parser.add_argument("--data_dir", default="data/dataset")
     parser.add_argument("--artifacts", default="artifacts")
     parser.add_argument("--device", default="auto")
     parser.add_argument("--batch_size", type=int, default=32)

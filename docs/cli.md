@@ -17,13 +17,13 @@ uv pip install -e ".[dev]"
 ## Console Scripts
 
 ```bash
-screw-train --data_dir data/raw/dataset --model dinov2_vits14 --out_dir runs/train
-screw-predict --image data/raw/dataset/NAS8804_7/capture_20260608_132412_497_glm.jpg --artifacts runs/train
-screw-evaluate --data_dir data/raw/dataset --artifacts runs/train
-screw-compare-backbones --data_dir data/raw/dataset --models dinov2_vits14 dinov2_vitb14
-screw-cross-validate --config configs/train_val_classifier.yaml
-screw-unfreeze-sweep --config configs/train_val_classifier_vitb14_cls_arcface_unfreeze_sweep.yaml
-screw-min-train-size --data_dir data/raw/dataset --out_dir runs/min_train_size
+screw-train --data_dir data/dataset --model dinov2_vits14 --out_dir runs/train
+screw-predict --image data/dataset/NAS8804_7/capture_20260608_132412_497_glm.jpg --artifacts runs/train
+screw-evaluate --data_dir data/dataset --artifacts runs/train
+screw-compare-backbones --data_dir data/dataset --models dinov2_vits14 dinov2_vitb14
+screw-cross-validate --config configs/dinov2_vitb14/cls_arcface_train_val.yaml
+screw-unfreeze-sweep --config configs/dinov2_vitb14/cls_arcface_unfreeze_sweep.yaml
+screw-min-train-size --data_dir data/dataset --out_dir runs/min_train_size
 ```
 
 源码树调试时也可以直接运行包内模块：
@@ -41,30 +41,22 @@ python -m screw_fewshot.min_train_size_cli --help
 ## YAML Experiments
 
 ```bash
-screw-cross-validate --config configs/train_val_classifier.yaml
-screw-cross-validate --config configs/cv_classifier.yaml --max_folds 1
-screw-unfreeze-sweep --config configs/train_val_classifier_vitb14_cls_arcface_unfreeze_sweep.yaml
+screw-cross-validate --config configs/dinov2_vitb14/cls_arcface_train_val.yaml
+screw-cross-validate --config configs/dinov2_vitb14/cls_arcface_cv.yaml --max_folds 1
+screw-unfreeze-sweep --config configs/dinov2_vitb14/cls_arcface_unfreeze_sweep.yaml
 ```
 
 YAML 提供主配置，命令行参数作为 override。比如：
 
 ```bash
-screw-cross-validate --config configs/train_val_classifier.yaml --batch_size 12 --lr 0.0005
+screw-cross-validate --config configs/dinov2_vitb14/cls_arcface_train_val.yaml --batch_size 12 --lr 0.0005
 ```
 
-## DVC and MLflow
+## DVC
 
 DVC stage:
 
 ```bash
 dvc repro train_val_classifier
 dvc repro train_val_cls_arcface_unfreeze_sweep
-```
-
-本地 MLflow tracking:
-
-```bash
-MLFLOW_TRACKING_URI=file:./mlruns screw-cross-validate --config configs/train_val_classifier.yaml
-MLFLOW_TRACKING_URI=file:./mlruns screw-unfreeze-sweep --config configs/train_val_classifier_vitb14_cls_arcface_unfreeze_sweep.yaml
-mlflow ui --backend-store-uri ./mlruns
 ```
