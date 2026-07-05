@@ -10,6 +10,8 @@ data/*
 !data/*.dvc
 !data/.gitignore
 runs/
+reports/
+wandb/
 models/
 *.pt
 *.pth
