@@ -54,9 +54,11 @@ screw-cross-validate --config configs/dinov2_vitb14/cls_arcface_train_val.yaml -
 
 ## DVC
 
-DVC stage:
+本仓库用 DVC 管理数据集指针，训练和评估输出写入 `runs/`、`artifacts/`、`reports/`，这些运行产物不进入 DVC pipeline。
 
 ```bash
-dvc repro train_val_classifier
-dvc repro train_val_cls_arcface_unfreeze_sweep
+dvc pull data/dataset.dvc
+dvc pull data/new_dataset.dvc
+dvc pull data/new_dataset_20shot.dvc
+dvc status
 ```
